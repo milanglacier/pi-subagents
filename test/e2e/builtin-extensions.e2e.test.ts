@@ -35,6 +35,8 @@ interface Scenario {
   declared: string[];
   /** Declared on neither turn. */
   undeclared: string[];
+  /** May be declared on turn 1, but not on turn 2. */
+  undeclaredOnSecondTurn?: string[];
   /** Registered (callable by codemode/tool_search or activatable) after the run. */
   registered: string[];
   unregistered: string[];
@@ -86,7 +88,9 @@ const SCENARIOS: Scenario[] = [
     settings: { defaultTools: ["+codemode"] },
     agent: { extSelectors: [`ext:builtin:mcp/${FETCH}`] },
     declared: ["read", FETCH],
-    undeclared: ["codemode", "tool_search", SEARCH],
+    undeclared: ["codemode", SEARCH],
+    // Pi can activate tool search while waiting for MCP servers on turn 1.
+    undeclaredOnSecondTurn: ["tool_search"],
     registered: [FETCH],
     unregistered: [],
     callsFetch: true,
@@ -177,6 +181,9 @@ it.each(SCENARIOS)("$name", async (scenario) => {
     for (const names of declaredPerTurn) {
       for (const name of scenario.declared) expect(names, `declares ${name}`).toContain(name);
       for (const name of scenario.undeclared) expect(names, `does not declare ${name}`).not.toContain(name);
+    }
+    for (const name of scenario.undeclaredOnSecondTurn ?? []) {
+      expect(declaredPerTurn[1], `does not declare ${name} on turn 2`).not.toContain(name);
     }
     const registered = child.session.getAllTools().map((tool) => tool.name);
     for (const name of scenario.registered) expect(registered, `registers ${name}`).toContain(name);
